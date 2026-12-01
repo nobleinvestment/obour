@@ -202,6 +202,7 @@ footer b{color:#fff;font-family:var(--font-display);font-weight:500;letter-spaci
   .fab svg{width:30px;height:30px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+  .opt{font-weight:400;opacity:.65;font-size:.85em}
 </style>
 </head>
 <body>
@@ -279,8 +280,8 @@ footer b{color:#fff;font-family:var(--font-display);font-weight:500;letter-spaci
         </div>
 
         <div class="field" id="f-time">
-          <span class="lbl" id="time-lbl">انسب وقت نكلمك فيه؟</span>
-          <div class="chips" role="radiogroup" aria-labelledby="time-lbl" aria-required="true">
+          <span class="lbl" id="time-lbl">انسب وقت نكلمك فيه؟ <small class="opt">(اختياري)</small></span>
+          <div class="chips" role="radiogroup" aria-labelledby="time-lbl">
             <label><input type="radio" name="best_time" id="time-am" value="الصبح"><span>الصبح</span></label>
             <label><input type="radio" name="best_time" value="بعد الضهر"><span>بعد الضهر</span></label>
             <label><input type="radio" name="best_time" value="بالليل"><span>بالليل</span></label>
@@ -289,8 +290,8 @@ footer b{color:#fff;font-family:var(--font-display);font-weight:500;letter-spaci
         </div>
 
         <div class="field" id="f-visit">
-          <span class="lbl" id="visit-lbl">تحب تحجز معاينة للمشروع؟</span>
-          <div class="chips c2" role="radiogroup" aria-labelledby="visit-lbl" aria-required="true">
+          <span class="lbl" id="visit-lbl">تحب تحجز معاينة للمشروع؟ <small class="opt">(اختياري)</small></span>
+          <div class="chips c2" role="radiogroup" aria-labelledby="visit-lbl">
             <label><input type="radio" name="visit" id="visit-yes" value="ايوه"><span>ايوه</span></label>
             <label><input type="radio" name="visit" value="لا"><span>لا</span></label>
           </div>
@@ -298,8 +299,8 @@ footer b{color:#fff;font-family:var(--font-display);font-weight:500;letter-spaci
         </div>
 
         <div class="field" id="f-job">
-          <label for="lead-job">وظيفتك ايه؟</label>
-          <select id="lead-job" name="job" required aria-describedby="e-job">
+          <label for="lead-job">وظيفتك ايه؟ <small class="opt">(اختياري)</small></label>
+          <select id="lead-job" name="job" aria-describedby="e-job">
             <option value="" selected>اختار</option>
             <option>موظف قطاع خاص</option>
             <option>موظف حكومي</option>
@@ -451,9 +452,11 @@ footer b{color:#fff;font-family:var(--font-display);font-weight:500;letter-spaci
       var place = this.getAttribute("data-place") || "";
       track("Contact", { content_name: SITE.CONTENT_NAME, method: "whatsapp", placement: place });
       track("WhatsAppClick", { placement: place }, true);
-      if (this.getAttribute("data-lead") === "1" && !this._leadFired){
-        this._leadFired = true;
-        track("Lead", { content_name: SITE.CONTENT_NAME, lead_channel: "whatsapp" });
+      // Every WhatsApp click counts as a Lead for Meta, once per page visit,
+      // so the campaign can learn from the people who choose WhatsApp.
+      if (!window.__waLeadFired){
+        window.__waLeadFired = true;
+        track("Lead", { content_name: SITE.CONTENT_NAME, lead_channel: "whatsapp", placement: place });
       }
     });
   }
@@ -499,14 +502,10 @@ footer b{color:#fff;font-family:var(--font-display);font-weight:500;letter-spaci
     }
     if (phoneMsg) fail("phone", phoneMsg, phoneEl); else setErr("phone", "");
 
-    var time = picked("best_time");
-    if (!time) fail("time", "اختار انسب وقت نكلمك فيه.", $("time-am")); else setErr("time", "");
-
-    var visit = picked("visit");
-    if (!visit) fail("visit", "اختار ايوه او لا.", $("visit-yes")); else setErr("visit", "");
-
-    var job = $("lead-job").value;
-    if (!job) fail("job", "اختار وظيفتك.", $("lead-job")); else setErr("job", "");
+    // Only name and phone are required; the rest are optional extras.
+    var time = picked("best_time") || "-";
+    var visit = picked("visit") || "-";
+    var job = $("lead-job").value || "-";
 
     if (errs){ if (first) first.focus(); return null; }
     return { name: name, mobile: "+" + code + phone, time: time, visit: visit, job: job };
